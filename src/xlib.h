@@ -36,8 +36,8 @@ typedef unsigned char u8;
 
 // named return codes
 enum return_code {
-        fine = 0,
-        sodium_init_failed,
+	fine = 0,
+	sodium_init_failed,
 	env_var_not_found,
 	reached_limits,
 	out_of_memory,

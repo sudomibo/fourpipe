@@ -59,7 +59,7 @@ int xcs_from_nts(const char* str, struct cs* cs) {
 	if (cs->count > 0)
 		free(cs->value);
 	cs->count = count;
-	cs->value = (char*)calloc(cs->count, sizeof(char));
+	cs->value = (char*)calloc(cs->count + 1, sizeof(char));
 	if (cs->value == NULL)
 		return out_of_memory;
 	// value truncation is a preferred over boundless loops
