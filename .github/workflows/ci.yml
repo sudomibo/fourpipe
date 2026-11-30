@@ -3,19 +3,23 @@ name: CI
 on: [push]
 
 jobs:
-  build:
+  build-and-test:
     runs-on: ubuntu-latest
+    container:
+      image: opensuse/tumbleweed:latest
+      options: --user root
 
     steps:
-    - uses: actions/checkout@v2
-
-    - name: Install build dependencies
+    - name: Install dependencies
       run: |
-        sudo apt-get update
-        sudo apt-get install build-essential libsodium-dev
+        zypper --non-interactive refresh
+        zypper --non-interactive install --no-recommends git gcc make libsodium-dev
 
-    - name: Build
+    - name: Checkout repo
+      uses: actions/checkout@v4
+      
+    - name: Build and test
       run: |
         cd src
-        make
+        make && make test
 
