@@ -3,12 +3,24 @@ RM = rm
 
 CFLAGS += -Wall -pedantic -std=iso9899:2024 -Wextra -Werror
 
-fourpipe: fourpipe.o
-	$(CC) $(LDFLAGS) -o fourpipe fourpipe.o $(LDLIBS)
+fourpipe: xlib.o crypto.o fourpipe.o
+	$(CC) $(LDFLAGS) -o fourpipe xlib.o crypto.o fourpipe.o $(LDLIBS)
 
-fourpipe.o: fourpipe.c
+xlib.o: xlib.h xlib.c
+	$(CC) $(CFLAGS) -c xlib.c -o xlib.o
+
+crypto.o: xlib.h crypto.c
+	$(CC) $(CFLAGS) -c crypto.c -o crypto.o
+
+fourpipe.o: xlib.h crypto.h fourpipe.c
 	$(CC) $(CFLAGS) -c fourpipe.c -o fourpipe.o
 
+test: fourpipe
+	$(eval TD=$(shell mktemp -d))
+	FOURPIPE_OP="create_kem_keypair" \
+	FOURPIPE_PN="$(TD)/pk" FOURPIPE_SN="$(TD)/sk" ./fourpipe
+	$(RM) -rf "$(TD)"
+
 clean:
-	$(RM) -f fourpipe.o fourpipe
+	$(RM) -f xlib.o crypto.o fourpipe.o fourpipe
 

@@ -24,17 +24,26 @@ OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 */
 
-#include <sodium.h>
+#include <stddef.h>
 
-enum return_code {
-	fine = 0,
-	sodium_init_failed
-};
-
+#include "xlib.h"
+#include "crypto.h"
 
 int main(int, char **) {
-	if (sodium_init() == -1)
-		return sodium_init_failed;
+	int rc = init_crypto();
+	if (rc != fine)
+		return rc;
+	struct cs *op __attribute__((cleanup(xcs_free))) = xcs_alloc();
+	if (op == NULL)
+		return out_of_memory;
+	rc = xgetenv("FOURPIPE_OP", op);
+	if (rc != fine)
+		return rc;
 	
+	if (xcs_equal_nts(op, "create_kem_keypair") == are_equal)
+		return create_kem_keypair();
+	else
+		return unknown_op;
+
 	return fine;
 }
