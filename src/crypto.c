@@ -26,6 +26,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include <sodium.h>
 #include "xlib.h"
+#include "crypto.h"
 
 int init_crypto() {
 	if (sodium_init() == -1)
@@ -37,22 +38,24 @@ int init_crypto() {
 static void write_key_or_die(FILE *file, u8 *key, size_t len) {
 	if (fwrite(key, len, 1, file) != 1) {
 		sodium_memzero(key, len);
-		abort();
+		abort(); // cannot recover
 	}
 	sodium_memzero(key, len);
 }
 
 int create_kem_keypair() {
-	u8 pk[crypto_kem_PUBLICKEYBYTES];
-	u8 sk[crypto_kem_SECRETKEYBYTES];
-	// (long term) public key file name
+	_Static_assert(PK_LEN == crypto_kem_PUBLICKEYBYTES, "PK_LEN incorrect");
+	_Static_assert(SK_LEN == crypto_kem_SECRETKEYBYTES, "SK_LEN incorrect");
+	u8 pk[PK_LEN];
+	u8 sk[SK_LEN];
+	// (long term) public key file name; where to generate
 	struct cs *pn __attribute__((cleanup(xcs_free))) = xcs_alloc();
 	if (pn == NULL)
 		return out_of_memory;
 	int rc = xgetenv("FOURPIPE_PN", pn);
 	if (rc != fine)
 		return rc;
-	// (long term) private key file name
+	// (long term) private key file name; where to generate
 	struct cs *sn __attribute__((cleanup(xcs_free))) = xcs_alloc();
 	if (sn == NULL)
 		return out_of_memory;
@@ -68,6 +71,33 @@ int create_kem_keypair() {
 	write_key_or_die(pk_f, pk, sizeof(pk));
 	write_key_or_die(sk_f, sk, sizeof(sk));
 
+	return fine;
+}
+
+int propose_shared_secret(u8 shared_secret[static SS_LEN],
+		u8 ciphertext[static CT_LEN]) {
+	_Static_assert(SS_LEN == crypto_kem_SHAREDSECRETBYTES, "SS_LEN incorrect");
+	_Static_assert(CT_LEN == crypto_kem_CIPHERTEXTBYTES, "CT_LEN incorrect");
+	_Static_assert(PK_LEN == crypto_kem_PUBLICKEYBYTES, "PK_LEN incorrect");
+	u8 pk[PK_LEN];
+
+	// (long term) public key file name; usually from peer
+	struct cs *pn __attribute__((cleanup(xcs_free))) = xcs_alloc();
+	if (pn == NULL)
+		return out_of_memory;
+	int rc = xgetenv("FOURPIPE_PN", pn);
+	if (rc != fine)
+		return rc;
+	FILE* pk_f __attribute__((cleanup(xfclose))) = fopen(pn->value, "r");
+	if (pk_f == NULL)
+		return pk_file_not_opened;
+	if (fread(pk, PK_LEN, 1, pk_f) != 1)
+		abort(); // cannot recover
+	if (crypto_kem_enc(ciphertext, shared_secret, pk) != 0)
+		return shared_secret_not_created;
+	_Static_assert((CT_LEN + SS_LEN) * 2 + 1 < PIPE_BUF_LEN,
+		"Would not fit PIPE_BUF_LEN");
+	
 	return fine;
 }
 

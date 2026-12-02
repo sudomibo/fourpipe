@@ -42,6 +42,22 @@ int main(int, char **) {
 	
 	if (xcs_equal_nts(op, "create_kem_keypair") == are_equal)
 		return create_kem_keypair();
+	else if (xcs_equal_nts(op, "propose_shared_secret") == are_equal) {
+		u8 ss[SS_LEN];
+		u8 ct[CT_LEN];
+		rc = propose_shared_secret(ss, ct);
+		if (rc != fine)
+			return rc;
+		rc = print_hex(ss, SS_LEN);
+		if (rc != fine)
+			return rc;
+		rc = print_separator();
+		if (rc != fine)
+			return rc;
+		rc = print_hex(ct, CT_LEN);
+		if (rc != fine)
+			return rc;
+	}
 	else
 		return unknown_op;
 

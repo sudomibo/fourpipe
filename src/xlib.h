@@ -32,6 +32,9 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 // in this project we avoid boundless loops
 #define LOOP_MAX 8192
 
+// see PIPE_BUF in pipe(7) man page
+#define PIPE_BUF_LEN 4096
+
 typedef unsigned char u8;
 
 // named return codes
@@ -47,6 +50,10 @@ enum return_code {
 	unknown_op,
 	pk_or_sk_file_not_created,
 	crypto_kem_keypair_failed,
+	pk_file_not_opened,
+	could_not_print,
+	could_not_flush_stream,
+	shared_secret_not_created,
 };
 
 // counted string
@@ -61,6 +68,8 @@ void xcs_free(struct cs**);
 int xcs_from_nts(const char*, struct cs*);
 int xcs_equal_nts(const struct cs*, const char*);
 int xgetenv(const char*, struct cs*);
+int print_hex(u8*, size_t);
+int print_separator();
 
 #endif // FOURPIPE_XLIB_H
 

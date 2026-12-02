@@ -94,3 +94,25 @@ int xgetenv(const char* name, struct cs* cs) {
 	return fine;
 }
 
+int print_hex(u8* b, size_t len) {
+	// it is assumed argument 'b' is valid and of length 'len'
+	size_t i;
+	for (i = 0; i < len; ++i) {
+		if (printf("%02hhx", b[i]) < 1)
+			return could_not_print;
+	}
+	if (fflush(stdout) != 0)
+		return could_not_flush_stream;
+	
+	return fine;
+}
+
+int print_separator() {
+	if (printf("_") < 1)
+		return could_not_print;
+	if (fflush(stdout) != 0)
+		return could_not_flush_stream;
+	
+	return fine;
+}
+
