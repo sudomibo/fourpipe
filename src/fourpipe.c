@@ -58,6 +58,19 @@ int main(int, char **) {
 		if (rc != fine)
 			return rc;
 	}
+	else if (xcs_equal_nts(op, "extract_shared_secret") == are_equal) {
+		u8 ct[CT_LEN];
+		u8 ss[SS_LEN];
+		rc = scan_hex(ct, CT_LEN);
+		if (rc != fine)
+			return rc;
+		rc = extract_shared_secret(ct, ss);
+		if (rc != fine)
+			return rc;
+		rc = print_hex(ss, SS_LEN);
+		if (rc != fine)
+			return rc;
+	}
 	else
 		return unknown_op;
 

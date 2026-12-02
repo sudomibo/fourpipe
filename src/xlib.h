@@ -54,6 +54,9 @@ enum return_code {
 	could_not_print,
 	could_not_flush_stream,
 	shared_secret_not_created,
+	could_not_scan_completely,
+	could_not_open_secret_key_file,
+	could_not_decapsulate_ciphertext,
 };
 
 // counted string
@@ -68,8 +71,9 @@ void xcs_free(struct cs**);
 int xcs_from_nts(const char*, struct cs*);
 int xcs_equal_nts(const struct cs*, const char*);
 int xgetenv(const char*, struct cs*);
-int print_hex(u8*, size_t);
+int print_hex(const u8*, size_t);
 int print_separator();
+int scan_hex(u8*, size_t);
 
 #endif // FOURPIPE_XLIB_H
 

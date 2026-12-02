@@ -94,7 +94,7 @@ int xgetenv(const char* name, struct cs* cs) {
 	return fine;
 }
 
-int print_hex(u8* b, size_t len) {
+int print_hex(const u8* b, size_t len) {
 	// it is assumed argument 'b' is valid and of length 'len'
 	size_t i;
 	for (i = 0; i < len; ++i) {
@@ -112,6 +112,24 @@ int print_separator() {
 		return could_not_print;
 	if (fflush(stdout) != 0)
 		return could_not_flush_stream;
+	
+	return fine;
+}
+
+int scan_hex(u8* b, size_t len) {
+	// it is assumed argument 'b' is valid and of length 'len'
+	size_t i;
+	int rc;
+	u8 c;
+	for (i = 0; i < len; ++i) {
+		rc = scanf("%02hhx", &c);
+		if (rc == 1)
+			b[i] = c;
+		else
+			break;
+	}
+	if (i != len)
+		return could_not_scan_completely;
 	
 	return fine;
 }

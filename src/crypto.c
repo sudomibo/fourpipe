@@ -101,3 +101,31 @@ int propose_shared_secret(u8 shared_secret[static SS_LEN],
 	return fine;
 }
 
+int extract_shared_secret(const u8 ciphertext[static CT_LEN],
+		u8 shared_secret[static SS_LEN]) {
+	_Static_assert(CT_LEN == crypto_kem_CIPHERTEXTBYTES, "CT_LEN incorrect");
+	_Static_assert(SS_LEN == crypto_kem_SHAREDSECRETBYTES, "SS_LEN incorrect");
+	_Static_assert(SK_LEN == crypto_kem_SECRETKEYBYTES, "SK_LEN incorrect");
+	u8 sk[SK_LEN];
+
+	// (long term) secret key file name
+	struct cs *sn __attribute__((cleanup(xcs_free))) = xcs_alloc();
+	if (sn == NULL)
+		return out_of_memory;
+	int rc = xgetenv("FOURPIPE_SN", sn);
+	if (rc != fine)
+		return rc;
+	FILE* sk_f __attribute__((cleanup(xfclose))) = fopen(sn->value, "r");
+	if (sk_f == NULL)
+		return could_not_open_secret_key_file;
+	if (fread(sk, SK_LEN, 1, sk_f) != 1)
+		abort(); // cannot recover
+	if (crypto_kem_dec(shared_secret, ciphertext, sk) != 0) {
+		sodium_memzero(sk, SK_LEN);
+		return could_not_decapsulate_ciphertext;
+	}
+	sodium_memzero(sk, SK_LEN);
+
+	return fine;
+}
+

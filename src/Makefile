@@ -20,7 +20,12 @@ test: fourpipe
 	FOURPIPE_OP="create_kem_keypair" \
 	FOURPIPE_PN="$(TD)/pk" FOURPIPE_SN="$(TD)/sk" ./fourpipe
 	FOURPIPE_OP="propose_shared_secret" \
-	FOURPIPE_PN="$(TD)/pk" ./fourpipe >"$(TD)/ct_ss"
+	FOURPIPE_PN="$(TD)/pk" ./fourpipe >"$(TD)/ss_ct"
+	cut -d'_' -f1 "$(TD)/ss_ct" | tr -d '\n' >"$(TD)/ss1"
+	cut -d'_' -f2 "$(TD)/ss_ct" | tr -d '\n' >"$(TD)/ct"
+	cat "$(TD)/ct" | FOURPIPE_OP="extract_shared_secret" \
+	FOURPIPE_SN="$(TD)/sk" ./fourpipe >"$(TD)/ss2"
+	cmp -s "$(TD)/ss1" "$(TD)/ss2"
 	$(RM) -rf "$(TD)"
 
 clean:

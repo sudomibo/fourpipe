@@ -36,6 +36,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 int init_crypto();
 int create_kem_keypair();
 int propose_shared_secret(u8 [static SS_LEN], u8 [static CT_LEN]);
+int extract_shared_secret(const u8 [static CT_LEN], u8 [static SS_LEN]);
 
 #endif // FOURPIPE_CRYPTO_H
 
