@@ -40,7 +40,7 @@ test: fourpipe
 	cat "$(TD)/ct" | FOURPIPE_OP="extract_shared_secret" \
 	FOURPIPE_SN="$(TD)/sk" ./fourpipe >"$(TD)/ss2"
 	cmp -s "$(TD)/ss1" "$(TD)/ss2"
-	echo -n "00000001" >"$(TD)/id"
+	echo "00000001" | tr -d '\n' >"$(TD)/id"
 	echo "Meet at dawn." >"$(TD)/plaintext"
 	cat "$(TD)/ss1" "$(TD)/id" "$(TD)/plaintext" | \
 	FOURPIPE_OP="encrypt" ./fourpipe >"$(TD)/encrypted"
