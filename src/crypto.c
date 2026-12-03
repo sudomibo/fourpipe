@@ -28,10 +28,14 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #include "xlib.h"
 #include "crypto.h"
 
+static const char tag[] = {
+	'f', 'o', 'u', 'r', 'p', 'i', 'p', 'e'
+};
+
 int init_crypto() {
 	if (sodium_init() == -1)
 		return sodium_init_failed;
-	
+
 	return fine;
 }
 
@@ -44,8 +48,10 @@ static void write_key_or_die(FILE *file, u8 *key, size_t len) {
 }
 
 int create_kem_keypair() {
-	_Static_assert(PK_LEN == crypto_kem_PUBLICKEYBYTES, "PK_LEN incorrect");
-	_Static_assert(SK_LEN == crypto_kem_SECRETKEYBYTES, "SK_LEN incorrect");
+	_Static_assert(PK_LEN == crypto_kem_PUBLICKEYBYTES,
+		"PK_LEN incorrect");
+	_Static_assert(SK_LEN == crypto_kem_SECRETKEYBYTES,
+		"SK_LEN incorrect");
 	u8 pk[PK_LEN];
 	u8 sk[SK_LEN];
 	// (long term) public key file name; where to generate
@@ -76,9 +82,12 @@ int create_kem_keypair() {
 
 int propose_shared_secret(u8 shared_secret[static SS_LEN],
 		u8 ciphertext[static CT_LEN]) {
-	_Static_assert(SS_LEN == crypto_kem_SHAREDSECRETBYTES, "SS_LEN incorrect");
-	_Static_assert(CT_LEN == crypto_kem_CIPHERTEXTBYTES, "CT_LEN incorrect");
-	_Static_assert(PK_LEN == crypto_kem_PUBLICKEYBYTES, "PK_LEN incorrect");
+	_Static_assert(SS_LEN == crypto_kem_SHAREDSECRETBYTES,
+		"SS_LEN incorrect");
+	_Static_assert(CT_LEN == crypto_kem_CIPHERTEXTBYTES,
+		"CT_LEN incorrect");
+	_Static_assert(PK_LEN == crypto_kem_PUBLICKEYBYTES,
+		"PK_LEN incorrect");
 	u8 pk[PK_LEN];
 
 	// (long term) public key file name; usually from peer
@@ -103,9 +112,12 @@ int propose_shared_secret(u8 shared_secret[static SS_LEN],
 
 int extract_shared_secret(const u8 ciphertext[static CT_LEN],
 		u8 shared_secret[static SS_LEN]) {
-	_Static_assert(CT_LEN == crypto_kem_CIPHERTEXTBYTES, "CT_LEN incorrect");
-	_Static_assert(SS_LEN == crypto_kem_SHAREDSECRETBYTES, "SS_LEN incorrect");
-	_Static_assert(SK_LEN == crypto_kem_SECRETKEYBYTES, "SK_LEN incorrect");
+	_Static_assert(CT_LEN == crypto_kem_CIPHERTEXTBYTES,
+		"CT_LEN incorrect");
+	_Static_assert(SS_LEN == crypto_kem_SHAREDSECRETBYTES,
+		"SS_LEN incorrect");
+	_Static_assert(SK_LEN == crypto_kem_SECRETKEYBYTES,
+		"SK_LEN incorrect");
 	u8 sk[SK_LEN];
 
 	// (long term) secret key file name
@@ -125,6 +137,41 @@ int extract_shared_secret(const u8 ciphertext[static CT_LEN],
 		return could_not_decapsulate_ciphertext;
 	}
 	sodium_memzero(sk, SK_LEN);
+
+	return fine;
+}
+
+int encrypt(const u8 shared_secret[static SS_LEN],
+		const struct in_ctx* in, struct out_ctx* out) {
+	if (in == NULL || out == NULL)
+		return null_arg;
+	_Static_assert(SS_LEN == crypto_kem_SHAREDSECRETBYTES,
+		"SS_LEN incorrect");
+	_Static_assert(NONCE_LEN == crypto_secretbox_NONCEBYTES,
+		"NONCE_LEN is incorrect");
+	_Static_assert(MAC_LEN == crypto_secretbox_MACBYTES,
+		"MAC_LEN is incorrect");
+	if (in->plaintext_len > MSG_MAX_LEN - 1)
+		return message_too_big;
+	_Static_assert(crypto_kdf_KEYBYTES == SS_LEN,
+		"Shared secret used as master key, needs to match");
+	_Static_assert(MK_LEN == crypto_secretbox_KEYBYTES,
+		"MK_LEN is incorrect");
+	_Static_assert(sizeof(tag) == crypto_kdf_CONTEXTBYTES,
+		"Ctx should be crypto_kdf_CONTEXTBYTES long");
+	u8 key[MK_LEN];
+	if (crypto_kdf_derive_from_key(key, MK_LEN, in->subkey_id,
+		tag, shared_secret) != 0)
+		return could_not_derive_key;
+	randombytes_buf(out->nonce, NONCE_LEN);
+	if (crypto_secretbox_detached(out->ciphertext,
+		out->mac, in->plaintext, in->plaintext_len,
+		out->nonce, key) != 0) {
+		sodium_memzero(key, MK_LEN);
+		return encryption_failed;
+	}
+	sodium_memzero(key, MK_LEN);
+	out->ciphertext_len = in->plaintext_len;
 
 	return fine;
 }

@@ -32,10 +32,8 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 // in this project we avoid boundless loops
 #define LOOP_MAX 8192
 
-// see PIPE_BUF in pipe(7) man page
-#define PIPE_BUF_LEN 4096
-
 typedef unsigned char u8;
+typedef unsigned long long u64;
 
 // named return codes
 enum return_code {
@@ -57,6 +55,13 @@ enum return_code {
 	could_not_scan_completely,
 	could_not_open_secret_key_file,
 	could_not_decapsulate_ciphertext,
+	bad_subkey_read,
+	subkey_too_big,
+	bad_read,
+	message_too_big,
+	could_not_derive_key,
+	encryption_failed,
+	bad_write,
 };
 
 // counted string

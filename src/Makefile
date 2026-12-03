@@ -3,16 +3,19 @@ RM = rm
 
 CFLAGS += -Wall -pedantic -std=iso9899:2024 -Wextra -Werror
 
-fourpipe: xlib.o crypto.o fourpipe.o
-	$(CC) $(LDFLAGS) -o fourpipe xlib.o crypto.o fourpipe.o $(LDLIBS)
+fourpipe: xlib.o ctx.o crypto.o fourpipe.o
+	$(CC) $(LDFLAGS) -o fourpipe xlib.o ctx.o crypto.o fourpipe.o $(LDLIBS)
 
 xlib.o: xlib.h xlib.c
 	$(CC) $(CFLAGS) -c xlib.c -o xlib.o
 
-crypto.o: xlib.h crypto.h crypto.c
+ctx.o: xlib.h ctx.h ctx.c
+	$(CC) $(CFLAGS) -c ctx.c -o ctx.o
+
+crypto.o: ctx.h xlib.h crypto.h crypto.c
 	$(CC) $(CFLAGS) -c crypto.c -o crypto.o
 
-fourpipe.o: xlib.h crypto.h fourpipe.c
+fourpipe.o: ctx.h xlib.h crypto.h fourpipe.c
 	$(CC) $(CFLAGS) -c fourpipe.c -o fourpipe.o
 
 test: fourpipe
@@ -26,8 +29,12 @@ test: fourpipe
 	cat "$(TD)/ct" | FOURPIPE_OP="extract_shared_secret" \
 	FOURPIPE_SN="$(TD)/sk" ./fourpipe >"$(TD)/ss2"
 	cmp -s "$(TD)/ss1" "$(TD)/ss2"
+	echo -n "00000001" >"$(TD)/id"
+	echo "Meet at dawn." >"$(TD)/plaintext"
+	cat "$(TD)/ss1" "$(TD)/id" "$(TD)/plaintext" | \
+	FOURPIPE_OP="encrypt" ./fourpipe >"$(TD)/encrypted"
 	$(RM) -rf "$(TD)"
 
 clean:
-	$(RM) -f xlib.o crypto.o fourpipe.o fourpipe
+	$(RM) -f xlib.o ctx.o crypto.o fourpipe.o fourpipe
 

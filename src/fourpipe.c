@@ -28,6 +28,7 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 #include "xlib.h"
 #include "crypto.h"
+#include "ctx.h"
 
 int main(int, char **) {
 	int rc = init_crypto();
@@ -68,6 +69,21 @@ int main(int, char **) {
 		if (rc != fine)
 			return rc;
 		rc = print_hex(ss, SS_LEN);
+		if (rc != fine)
+			return rc;
+	}
+	else if (xcs_equal_nts(op, "encrypt") == are_equal) {
+		u8 ss[SS_LEN];
+		rc = scan_hex(ss, SS_LEN);
+		struct in_ctx in;
+		rc = scan_in_ctx(&in);
+		if (rc != fine)
+			return rc;
+		struct out_ctx out;
+		rc = encrypt(ss, &in, &out);
+		if (rc != fine)
+			return rc;
+		rc = print_out_ctx(&out);
 		if (rc != fine)
 			return rc;
 	}

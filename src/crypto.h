@@ -27,16 +27,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 #ifndef FOURPIPE_CRYPTO_H
 #define FOURPIPE_CRYPTO_H
 
-// shortening the constant names, value equality asserted in fn implementation
-#define PK_LEN 1216
-#define SK_LEN 32
-#define SS_LEN 32
-#define CT_LEN 1120
+#include "ctx.h"
 
 int init_crypto();
 int create_kem_keypair();
 int propose_shared_secret(u8 [static SS_LEN], u8 [static CT_LEN]);
 int extract_shared_secret(const u8 [static CT_LEN], u8 [static SS_LEN]);
+int encrypt(const u8 [static SS_LEN], const struct in_ctx*, struct out_ctx*);
 
 #endif // FOURPIPE_CRYPTO_H
 
