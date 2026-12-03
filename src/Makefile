@@ -1,3 +1,14 @@
+UNAME := $(shell uname)
+
+ifeq ($(UNAME), Darwin)
+CFLAGS = -I/opt/homebrew/include
+LDFLAGS = -L/opt/homebrew/lib
+endif
+ifeq ($(UNAME), FreeBSD)
+CFLAGS = -I/usr/local/include
+LDFLAGS = -L/usr/local/lib
+endif
+
 LDLIBS = -lsodium
 RM = rm
 
