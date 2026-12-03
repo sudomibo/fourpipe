@@ -12,7 +12,7 @@ endif
 LDLIBS = -lsodium
 RM = rm
 
-CFLAGS += -Wall -pedantic -std=iso9899:2024 -Wextra -Werror
+CFLAGS += -Wall -pedantic -std=c23 -Wextra -Werror
 
 fourpipe: xlib.o ctx.o crypto.o fourpipe.o
 	$(CC) $(LDFLAGS) -o fourpipe xlib.o ctx.o crypto.o fourpipe.o $(LDLIBS)
