@@ -56,8 +56,10 @@ struct out_ctx {
 	u8 ciphertext[MSG_MAX_LEN];
 };
 
+int print_in_ctx(const struct in_ctx*);
 int scan_in_ctx(struct in_ctx*);
-int print_out_ctx(struct out_ctx*);
+int print_out_ctx(const struct out_ctx*);
+int scan_out_ctx(struct out_ctx*);
 
 #endif // FOURPIPE_CTX_H
 

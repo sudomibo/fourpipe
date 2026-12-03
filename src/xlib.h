@@ -62,6 +62,7 @@ enum return_code {
 	could_not_derive_key,
 	encryption_failed,
 	bad_write,
+	decryption_failed,
 };
 
 // counted string

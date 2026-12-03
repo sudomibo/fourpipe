@@ -34,6 +34,7 @@ int create_kem_keypair();
 int propose_shared_secret(u8 [static SS_LEN], u8 [static CT_LEN]);
 int extract_shared_secret(const u8 [static CT_LEN], u8 [static SS_LEN]);
 int encrypt(const u8 [static SS_LEN], const struct in_ctx*, struct out_ctx*);
+int decrypt(const u8 [static SS_LEN], const struct out_ctx*, struct in_ctx*);
 
 #endif // FOURPIPE_CRYPTO_H
 

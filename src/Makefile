@@ -33,6 +33,9 @@ test: fourpipe
 	echo "Meet at dawn." >"$(TD)/plaintext"
 	cat "$(TD)/ss1" "$(TD)/id" "$(TD)/plaintext" | \
 	FOURPIPE_OP="encrypt" ./fourpipe >"$(TD)/encrypted"
+	cat "$(TD)/ss2" "$(TD)/id" "$(TD)/encrypted" | \
+	FOURPIPE_OP="decrypt" ./fourpipe >"$(TD)/decrypted"
+	cmp -s "$(TD)/plaintext" "$(TD)/decrypted"
 	$(RM) -rf "$(TD)"
 
 clean:

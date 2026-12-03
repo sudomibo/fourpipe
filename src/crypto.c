@@ -142,8 +142,8 @@ int extract_shared_secret(const u8 ciphertext[static CT_LEN],
 }
 
 int encrypt(const u8 shared_secret[static SS_LEN],
-		const struct in_ctx* in, struct out_ctx* out) {
-	if (in == NULL || out == NULL)
+		const struct in_ctx* p, struct out_ctx* c) {
+	if (p == NULL || c == NULL)
 		return null_arg;
 	_Static_assert(SS_LEN == crypto_kem_SHAREDSECRETBYTES,
 		"SS_LEN incorrect");
@@ -151,7 +151,7 @@ int encrypt(const u8 shared_secret[static SS_LEN],
 		"NONCE_LEN is incorrect");
 	_Static_assert(MAC_LEN == crypto_secretbox_MACBYTES,
 		"MAC_LEN is incorrect");
-	if (in->plaintext_len > MSG_MAX_LEN - 1)
+	if (p->plaintext_len > MSG_MAX_LEN - 1)
 		return message_too_big;
 	_Static_assert(crypto_kdf_KEYBYTES == SS_LEN,
 		"Shared secret used as master key, needs to match");
@@ -160,18 +160,55 @@ int encrypt(const u8 shared_secret[static SS_LEN],
 	_Static_assert(sizeof(tag) == crypto_kdf_CONTEXTBYTES,
 		"Ctx should be crypto_kdf_CONTEXTBYTES long");
 	u8 key[MK_LEN];
-	if (crypto_kdf_derive_from_key(key, MK_LEN, in->subkey_id,
+	if (p->subkey_id > (1ULL << 48))
+		return subkey_too_big;
+	if (crypto_kdf_derive_from_key(key, MK_LEN, p->subkey_id,
 		tag, shared_secret) != 0)
 		return could_not_derive_key;
-	randombytes_buf(out->nonce, NONCE_LEN);
-	if (crypto_secretbox_detached(out->ciphertext,
-		out->mac, in->plaintext, in->plaintext_len,
-		out->nonce, key) != 0) {
+	randombytes_buf(c->nonce, NONCE_LEN);
+	if (crypto_secretbox_detached(c->ciphertext,
+		c->mac, p->plaintext, p->plaintext_len,
+		c->nonce, key) != 0) {
 		sodium_memzero(key, MK_LEN);
 		return encryption_failed;
 	}
 	sodium_memzero(key, MK_LEN);
-	out->ciphertext_len = in->plaintext_len;
+	c->ciphertext_len = p->plaintext_len;
+
+	return fine;
+}
+
+int decrypt(const u8 shared_secret[static SS_LEN],
+		const struct out_ctx* c, struct in_ctx* p) {
+	if (c == NULL || p == NULL)
+		return null_arg;
+	_Static_assert(SS_LEN == crypto_kem_SHAREDSECRETBYTES,
+		"SS_LEN is incorrect");
+	_Static_assert(NONCE_LEN == crypto_secretbox_NONCEBYTES,
+		"NONCE_LEN is incorrect");
+	_Static_assert(MAC_LEN == crypto_secretbox_MACBYTES,
+		"MAC_LEN is incorrect");
+	if (c->ciphertext_len > MSG_MAX_LEN - 1)
+		return message_too_big;
+	_Static_assert(crypto_kdf_KEYBYTES == SS_LEN,
+		"Shared secret used as master key, needs to match");
+	_Static_assert(MK_LEN == crypto_secretbox_KEYBYTES,
+		"MK_LEN is incorrect");
+	_Static_assert(sizeof(tag) == crypto_kdf_CONTEXTBYTES,
+		"Ctx should be crypto_kdf_CONTEXTBYTES long");
+	u8 key[MK_LEN];
+	if (c->subkey_id > (1ULL << 48))
+		return subkey_too_big;
+	if (crypto_kdf_derive_from_key(key, MK_LEN, c->subkey_id,
+		tag, shared_secret) != 0)
+		return could_not_derive_key;
+	if (crypto_secretbox_open_detached(p->plaintext, c->ciphertext,
+		c->mac, c->ciphertext_len, c->nonce, key) != 0) {
+		sodium_memzero(key, MK_LEN);
+		return decryption_failed;
+	}
+	sodium_memzero(key, MK_LEN);
+	p->plaintext_len = c->ciphertext_len;
 
 	return fine;
 }

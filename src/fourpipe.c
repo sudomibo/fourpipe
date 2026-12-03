@@ -75,15 +75,30 @@ int main(int, char **) {
 	else if (xcs_equal_nts(op, "encrypt") == are_equal) {
 		u8 ss[SS_LEN];
 		rc = scan_hex(ss, SS_LEN);
-		struct in_ctx in;
-		rc = scan_in_ctx(&in);
+		struct in_ctx p;
+		rc = scan_in_ctx(&p);
 		if (rc != fine)
 			return rc;
-		struct out_ctx out;
-		rc = encrypt(ss, &in, &out);
+		struct out_ctx c;
+		rc = encrypt(ss, &p, &c);
 		if (rc != fine)
 			return rc;
-		rc = print_out_ctx(&out);
+		rc = print_out_ctx(&c);
+		if (rc != fine)
+			return rc;
+	}
+	else if (xcs_equal_nts(op, "decrypt") == are_equal) {
+		u8 ss[SS_LEN];
+		rc = scan_hex(ss, SS_LEN);
+		struct out_ctx c;
+		rc = scan_out_ctx(&c);
+		if (rc != fine)
+			return rc;
+		struct in_ctx p;
+		rc = decrypt(ss, &c, &p);
+		if (rc != fine)
+			return rc;
+		rc = print_in_ctx(&p);
 		if (rc != fine)
 			return rc;
 	}
