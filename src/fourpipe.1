@@ -1,0 +1,104 @@
+.Dd December 4, 2026
+.Dt FOURPIPE 1
+.Os
+.Sh NAME
+.Nm fourpipe
+.Nd simple pipe-friendly crypto utility
+.Sh SYNOPSIS
+.Nm
+.Sh DESCRIPTION
+.Nm
+is a purposefully simple utility with a goal to cover the most common
+scenario of communication today: single peer with a long term public
+key ("server") and multiple peers connecting without any ("clients").
+.Pp
+.Nm
+allows the server to create long term public and private keys that
+are used for post-quantum safe shared secret agreement.
+The agreed shared secret is used to derive per-message symmetric
+encryption (AEAD) keys.
+It is assumed clients have obtained the server's long term public key
+in a safe manner.
+How they do that is intentionally left out of scope.
+.Pp
+.Nm
+does not have any command-line arguments and is controlled via
+environment variables.
+Based on the requested operation,
+.Nm
+transforms standard input into standard output for most cases.
+That is where it gets its pipe-friendliness from.
+Otherwise, it writes to the files that the caller specifies
+via environment variables.
+.Sh ENVIRONMENT
+.Nm
+reads the following environment variables:
+.Bl -tag -width "FOURPIPE_OP"
+.It Ev FOURPIPE_OP
+Selects desired operation.
+Accepted values are:
+.Cm create_kem_keypair
+,
+.Cm propose_shared_secret
+,
+.Cm extract_shared_secret
+,
+.Cm encrypt
+, and
+.Cm decrypt
+.It Ev FOURPIPE_PN
+Specifies the file name of the (long term) public key file.
+This key can be shared with the world.
+.It Ev FOURPIPE_SN
+Specifies the file name of the (long term) secret key file.
+This key should be kept private.
+.El
+.Sh EXIT STATUS
+.Nm
+returns 0 on success.
+All other values are error codes.
+.Sh EXAMPLES
+Creating a long term keypair, typically executed from server:
+.Dl $ FOURPIPE_OP="create_kem_keypair" FOURPIPE_PN="pk" FOURPIPE_SN="sk" fourpipe
+In this example, the public key is stored in "pk", and the secret key in "sk".
+.Pp
+Creating a shared secret key proposal, typically executed from client:
+.Dl $ FOURPIPE_OP="propose_shared_secret" FOURPIPE_PN="pk" fourpipe >ss_ct
+In this example, proposal for the shared secret is encrypted for the owner
+of public key "pk" (and the matching secret key). Output from
+.Nm
+has shared secret and ciphertext separated by the underscore character.
+Values are encoded in hexadecimal.
+.Pp
+Extracting the shared secret key, typically executed from server:
+.Dl $ cat ct | FOURPIPE_OP="extract_shared_secret" FOURPIPE_SN="sk" fourpipe >ss2
+In this example, secret key file "sk" is required to extract the shared secret
+from ciphertext file "ct" into "ss2". Output value is encoded in hexadecimal.
+.Pp
+Encrypting a message:
+.Dl $ cat ss1 id plaintext | FOURPIPE_OP="encrypt" fourpipe >encrypted
+In this example, file "ss1" contains the shared secret key, "id" contains the
+message identifier, and "plaintext" the message itself.
+Message identifier is expected as a 64-bit value encoded in hexadecimal.
+It is important not to repeat it for multiple encryptions with the same
+shared secret key.
+Simplest approach is to start counting from 1 and increment with each
+encrypted message.
+Shared secret is expected to be encoded in hexadecimal.
+Plaintext is read raw as-is.
+.Pp
+Decrypting a message:
+.Dl $ cat ss2 id encrypted | FOURPIPE_OP="decrypt" fourpipe >decrypted
+In this example file "ss2" contains the shared secret key, "id" contains the
+message identifier, and "encrypted" the encrypted message.
+Message identifier and the shared secret should match with the ones used
+to encrypt the message.
+They are expected to be encoded in hexadecimal, while the ciphertext is
+read raw as-is.
+.Sh SEE ALSO
+.Xr openssl 1
+.Sh HISTORY
+.Nm
+first appeared as a Hackweek project, implemented without any LLM input.
+.Sh AUTHORS
+.An Mislav Bozicevic Aq Mt mislav.bozicevic@suse.com

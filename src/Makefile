@@ -49,6 +49,12 @@ test: fourpipe
 	cmp -s "$(TD)/plaintext" "$(TD)/decrypted"
 	$(RM) -rf "$(TD)"
 
+doclint: fourpipe.1
+	mandoc -T lint -W warning fourpipe.1
+
+docpreview: fourpipe.1
+	mandoc -O width=80 fourpipe.1 | less
+
 clean:
 	$(RM) -f xlib.o ctx.o crypto.o fourpipe.o fourpipe
 
